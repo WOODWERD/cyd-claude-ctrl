@@ -1,0 +1,62 @@
+site_name: Claude Ctrl
+site_description: A talk button for Claude on the ESP32 Cheap Yellow Display. Unofficial.
+site_url: https://WOODWERD.github.io/cyd-claude-ctrl/
+repo_url: https://github.com/WOODWERD/cyd-claude-ctrl
+repo_name: cyd-claude-ctrl
+edit_uri: edit/main/docs/
+copyright: "© 2026 WOODWERD LLC · MIT · Unofficial, not affiliated with Anthropic"
+docs_dir: docs
+theme:
+  name: material
+  custom_dir: docs-theme/overrides   # WOODWERD/ctrl-docs-theme, checked out at build time
+  palette:
+    - media: "(prefers-color-scheme)"
+      primary: custom
+      accent: custom
+      toggle: { icon: material/monitor, name: "Theme: match my computer's setting" }
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle: { icon: material/brightness-7, name: "Theme: light" }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle: { icon: material/brightness-4, name: "Theme: dark" }
+  features:
+    - navigation.sections
+    - navigation.footer
+    - content.code.copy
+    - search.suggest
+  font:
+    text: Inter
+    code: JetBrains Mono
+extra_css:
+  - assets/woodwerd/woodwerd.css
+extra:
+  purpose: "Push-to-talk remote for Claude's voice input."
+  version: x0.1.3 beta
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/WOODWERD
+      name: WOODWERD on GitHub
+    - icon: material/web
+      link: https://woodwerd.com
+      name: woodwerd.com
+nav:
+  - Home: index.md
+  - Getting started: GETTING_STARTED.md
+  - Firmware & code: firmware.md
+  - Load it with ESP Ctrl: https://woodwerd.github.io/esp-ctrl/
+  - Case & parts: https://woodwerd.github.io/cyd-case/
+  - Changelog: changelog.md
+  - Notices & license: notices.md
+markdown_extensions:
+  - admonition
+  - tables
+  - attr_list
+  - toc:
+      permalink: true
+plugins:
+  - search

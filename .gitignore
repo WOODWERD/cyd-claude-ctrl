@@ -1,0 +1,17 @@
+.pio/
+.vscode/
+*.pyc
+__pycache__/
+.DS_Store
+release/
+docs/index.md
+docs/notices.md
+docs/changelog.md
+site/
+docs-theme/
+tools/sim/.build/
+
+# Working files, kept private
+CLAUDE.md
+spec.md
+.claude/
