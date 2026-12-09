@@ -43,6 +43,12 @@ LV_FONT_DECLARE(font_inter_16m);
 LV_FONT_DECLARE(font_inter_26m);
 LV_FONT_DECLARE(font_jbm_10);
 LV_FONT_DECLARE(font_jbm_16);
+LV_IMAGE_DECLARE(ic_mic);          // 28 px A8 icons, tools/make_icons.py; recoloured per state
+LV_IMAGE_DECLARE(ic_stop);
+LV_IMAGE_DECLARE(ic_return);       // Return and Command are Flow Ctrl v1.1.0's own
+LV_IMAGE_DECLARE(ic_cmd);
+LV_IMAGE_DECLARE(ic_app);
+LV_IMAGE_DECLARE(ic_term);
 #define F_FINE  (&font_inter_10m)
 #define F_WORD  (&font_inter_16m)
 #define F_BIG   (&font_inter_26m)
@@ -168,6 +174,7 @@ static lv_obj_t *lblState, *lblTime, *lblFine, *lblKey;
 static lv_obj_t *segBox, *segApp, *segTerm;
 static lv_obj_t *btnTalk, *lblTalk, *lblTalkHint, *pairBox, *lblPair1, *lblPair2;
 static lv_obj_t *btnStop, *lblStop, *btnSend, *btnNow;
+static lv_obj_t *nowCmd, *nowCtrl;       // Send now's chord: Cmd or Ctrl, then the return icon
 static lv_obj_t* overlay = nullptr;
 
 // ---------------- display / touch glue ----------------
@@ -228,6 +235,16 @@ static void set_txt(lv_obj_t* l, const char* s) {      // no redraw when nothing
 //   ON_OFF  on, but locked while listening: rule fill
 //   TALK    Talk at rest: surface with the orange edge
 //   LIVE    Talk while listening: solid orange
+// Words and icons take the button's ink; an eyebrow (user data set) takes its quieter colour.
+// Rows inside a button (an icon beside a word) are walked too.
+static void ink_children(lv_obj_t* p, uint32_t ink, uint32_t sub) {
+  for (uint32_t i = 0; i < lv_obj_get_child_count(p); i++) {
+    lv_obj_t* c = lv_obj_get_child(p, i);
+    if (lv_obj_check_type(c, &lv_image_class)) lv_obj_set_style_image_recolor(c, C(ink), 0);
+    else if (lv_obj_check_type(c, &lv_label_class)) lv_obj_set_style_text_color(c, C(lv_obj_get_user_data(c) ? sub : ink), 0);
+    else ink_children(c, ink, sub);
+  }
+}
 enum Mode : uint8_t { M_NONE = 0, M_REST, M_ON, M_OFF, M_ON_OFF, M_TALK, M_LIVE };
 static void paint(lv_obj_t* b, Mode m) {
   if ((Mode)(uintptr_t)lv_obj_get_user_data(b) == m) return;
@@ -243,10 +260,7 @@ static void paint(lv_obj_t* b, Mode m) {
   }
   lv_obj_set_style_bg_color(b, C(bg), 0);
   lv_obj_set_style_border_color(b, C(bd), 0);
-  for (uint32_t i = 0; i < lv_obj_get_child_count(b); i++) {
-    lv_obj_t* c = lv_obj_get_child(b, i);
-    lv_obj_set_style_text_color(c, C(lv_obj_get_user_data(c) ? sub : ink), 0);
-  }
+  ink_children(b, ink, sub);
   if (m == M_OFF || m == M_ON_OFF) lv_obj_add_state(b, LV_STATE_DISABLED);
   else lv_obj_remove_state(b, LV_STATE_DISABLED);
 }
@@ -268,6 +282,32 @@ static void stack(lv_obj_t* b, int gap = 2) {          // children in a centred 
   lv_obj_set_flex_flow(b, LV_FLEX_FLOW_COLUMN);
   lv_obj_set_flex_align(b, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
   lv_obj_set_style_pad_row(b, gap, 0);
+}
+
+// An icon, drawn at 28 px and scaled to px; its colour comes from paint().
+static lv_obj_t* icon(lv_obj_t* parent, const lv_image_dsc_t* src, int px) {
+  lv_obj_t* im = lv_image_create(parent);
+  lv_image_set_src(im, src);
+  lv_obj_set_style_image_recolor_opa(im, LV_OPA_COVER, 0);
+  lv_image_set_scale(im, px * 256 / 28);
+  lv_image_set_inner_align(im, LV_IMAGE_ALIGN_CENTER);
+  lv_obj_set_size(im, px, px);
+  lv_obj_remove_flag(im, LV_OBJ_FLAG_CLICKABLE);
+  return im;
+}
+// A row inside a button (an icon beside a word). Taps fall through to the button.
+static lv_obj_t* row(lv_obj_t* parent, int gap) {
+  lv_obj_t* r = lv_obj_create(parent);
+  lv_obj_remove_style_all(r);
+  lv_obj_remove_flag(r, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_remove_flag(r, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_add_flag(r, LV_OBJ_FLAG_EVENT_BUBBLE);
+  lv_obj_set_size(r, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+  lv_obj_set_layout(r, LV_LAYOUT_FLEX);
+  lv_obj_set_flex_flow(r, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(r, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_column(r, gap, 0);
+  return r;
 }
 
 // A part of the switch: a knob when it is on, nothing but its word when it is not.
@@ -325,6 +365,10 @@ static void render_state() {
   paint(btnStop, (!on || cap == CAP_TERM_HOLD) ? M_OFF : M_REST);
   paint(btnSend, (!on || listening) ? M_OFF : M_REST);
   paint(btnNow,  (!on || listening) ? M_OFF : M_REST);
+  // Send now's chord follows the target: Cmd+Return in the app on a Mac, Ctrl+Return everywhere else
+  const bool cmdNow = app && APP_NOW_MODS == MOD_CMD;
+  if (cmdNow) { lv_obj_remove_flag(nowCmd, LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(nowCtrl, LV_OBJ_FLAG_HIDDEN); }
+  else        { lv_obj_add_flag(nowCmd, LV_OBJ_FLAG_HIDDEN);    lv_obj_remove_flag(nowCtrl, LV_OBJ_FLAG_HIDDEN); }
 
 #ifndef LED_QUIET
   if (!on) led(false, false, ((millis() / 500) % 4) == 0);   // slow blue blink until paired
@@ -538,7 +582,7 @@ static void ui_build(bool splash) {
 
   // --- the switch: a lozenge, as Flow Ctrl's page switch; the part that is on is a filled knob ---
   const int sx = tall ? M : M + 144 + G, sy = rowY(tall ? 1 : 0), sW = tall ? W : 144, in = 4,
-            wApp = tall ? (sW - 2 * in) / 2 : 54;      // landscape: "Terminal" is the longer word, so it gets more
+            wApp = (sW - 2 * in) / 2;
   segBox = box(scr, sx, sy, sW, H, T_SURFACE);
   lv_obj_set_style_radius(segBox, R_PILL, 0);
   lv_obj_set_style_border_width(segBox, 1, 0);
@@ -549,18 +593,26 @@ static void ui_build(bool splash) {
     lv_obj_set_style_border_width(sg, 0, 0);
     lv_obj_set_style_border_width(sg, 0, LV_STATE_PRESSED);
   }
-  lv_obj_center(label(segApp, "App", F_WORD, T_INK));
-  lv_obj_center(label(segTerm, "Terminal", F_WORD, T_INK));
+  // A chat bubble for the app, a prompt for the terminal, as Flow Ctrl's page switch shows icons.
+  // Portrait has room for the word beside each; in landscape the status line names the target.
+  for (int i = 0; i < 2; i++) {
+    lv_obj_t* r = row(i ? segTerm : segApp, 6);
+    icon(r, i ? &ic_term : &ic_app, 22);
+    if (tall) label(r, i ? "Terminal" : "App", F_WORD, T_INK);
+    lv_obj_center(r);
+  }
 
   // --- talk, full width; replaced by one line on how to pair until the board is paired ---
   const int ty = rowY(tall ? 2 : 1);
   btnTalk = make_button(scr, M, ty, W, H, talk_event);
   lv_obj_set_style_radius(btnTalk, R_PILL, 0);
   lv_obj_set_style_border_width(btnTalk, 2, 0);
-  lblTalk = label(btnTalk, "Tap to talk", F_BIG, T_INK);
+  lv_obj_t* tr = row(btnTalk, 8);                      // the microphone, then the words
+  icon(tr, &ic_mic, tall ? 22 : 26);
+  lblTalk = label(tr, "Tap to talk", tall ? F_WORD : F_BIG, T_INK);
   lblTalkHint = label(btnTalk, "", F_FINE, T_MUTED, true);
   if (tall) stack(btnTalk, 4);
-  else { lv_obj_align(lblTalk, LV_ALIGN_LEFT_MID, 24, 0); lv_obj_align(lblTalkHint, LV_ALIGN_RIGHT_MID, -24, 0); lv_obj_set_style_text_align(lblTalkHint, LV_TEXT_ALIGN_RIGHT, 0); }
+  else { lv_obj_align(tr, LV_ALIGN_LEFT_MID, 20, 0); lv_obj_align(lblTalkHint, LV_ALIGN_RIGHT_MID, -22, 0); lv_obj_set_style_text_align(lblTalkHint, LV_TEXT_ALIGN_RIGHT, 0); }
 
   const int pp = tall ? 10 : 16;
   pairBox = box(scr, M, ty, W, H, T_GROUND);
@@ -576,17 +628,29 @@ static void ui_build(bool splash) {
   // --- bottom row: Stop, Send, Send now ---
   const int by = rowY(tall ? 3 : 2);
   btnStop = make_button(scr, M, by, H, H, stop_event);
-  stack(btnStop);
-  lblStop = label(btnStop, "Stop", F_WORD, T_INK);
-  label(btnStop, "ESC", F_FINE, T_MUTED, true);
+  // Each carries its icon, as Flow Ctrl v1.1.0: Claude's stop square, the return key, and the
+  // send-now chord drawn as keys above the words.
+  stack(btnStop, 4);
+  icon(btnStop, &ic_stop, 20);
+  lblStop = label(btnStop, "Stop", F_FINE, T_INK);
   btnSend = make_button(scr, M + H + G, by, W - 2 * H - 2 * G, H, send_event);
-  stack(btnSend, tall ? 2 : 0);
-  label(btnSend, "Send", tall ? F_WORD : F_BIG, T_INK);
-  label(btnSend, SEND_KEY_NAME, F_FINE, T_MUTED, true);
+  if (tall) {                                           // portrait: a 64 px square like the others
+    stack(btnSend, 4);
+    icon(btnSend, &ic_return, 20);
+    label(btnSend, "Send", F_WORD, T_INK);
+  } else {
+    lv_obj_t* sr = row(btnSend, 8);
+    icon(sr, &ic_return, 24);
+    label(sr, "Send", F_BIG, T_INK);
+    lv_obj_center(sr);
+  }
   btnNow = make_button(scr, M + W - H, by, H, H, now_event);
-  lv_obj_t* nl = label(btnNow, "Send\nnow", F_WORD, T_INK);
-  lv_obj_set_style_text_align(nl, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_center(nl);
+  stack(btnNow, 4);
+  lv_obj_t* keys = row(btnNow, 2);
+  nowCmd = icon(keys, &ic_cmd, 18);
+  nowCtrl = label(keys, "Ctrl", F_MONO, T_INK);        // the PC's and the terminal's chord
+  icon(keys, &ic_return, 18);
+  label(btnNow, "Send now", F_FINE, T_INK);
 
   render_state();
   if (splash) show_about(true);

@@ -3,6 +3,17 @@
 Claude Ctrl is a talk button for Claude on the Cheap Yellow Display. Unofficial. Not affiliated with Anthropic.
 Versions are x-numbers until it is released.
 
+## x0.1.4 — draft, 2026-12-09
+Icons, as Flow Ctrl v1.1.0. Compiles and runs in the simulator; not on a board.
+
+- Talk carries a microphone, Stop Claude's stop square, Send the return-key icon.
+- Send now shows its chord as keys above the words: ⌘ ↵ in the app on a Mac, Ctrl ↵ in the terminal and on a PC.
+  It changes with the switch.
+- The switch shows a chat bubble for App and a prompt for Terminal. Portrait keeps the words beside them;
+  in landscape the status line names the target.
+- Portrait's Send is a square like Stop and Send now, icon over word.
+- The icons are drawn by the new `tools/make_icons.py`. Return and Command are Flow Ctrl's own.
+
 ## x0.1.3 — 2026-12-08
 Claude Ctrl moves to its own repository and site. Still a beta, and still not run on a board.
 
