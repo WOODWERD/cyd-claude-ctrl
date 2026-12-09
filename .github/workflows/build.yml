@@ -1,0 +1,20 @@
+# Builds the Mac and PC firmware files for a release, on GitHub's machines.
+# Run it from the Actions tab (Build firmware, Run workflow); the files come back as an artifact.
+name: Build firmware
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install platformio
+      - run: pio run -e cyd2usb-mac -e cyd2usb-win
+      - run: PYTHON=$HOME/.platformio/penv/bin/python bash tools/merge.sh release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: release/*.bin
