@@ -1,8 +1,17 @@
 # Builds the Mac and PC firmware files for a release, on GitHub's machines.
 # Run it from the Actions tab (Build firmware, Run workflow); the files come back as an artifact.
+# Tick "publish" to also make the pre-release for the version in include/version.h, with
+# .github/release-notes.md as its notes.
 name: Build firmware
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a pre-release with these files
+        type: boolean
+        default: false
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,3 +27,10 @@ jobs:
         with:
           name: firmware
           path: release/*.bin
+      - if: ${{ inputs.publish }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(sed -n 's/.*CL_VERSION "\(.*\)"/\1/p' include/version.h)
+          gh release create "$VER" release/*.bin --prerelease --target "$GITHUB_SHA" \
+            --title "Claude Ctrl $VER beta" --notes-file .github/release-notes.md
