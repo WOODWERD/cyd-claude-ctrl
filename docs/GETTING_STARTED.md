@@ -9,9 +9,9 @@ Download from the [beta releases on GitHub](https://github.com/WOODWERD/cyd-clau
 
 | File | For |
 |---|---|
-| `claude-ctrl-x0.1.3-pc.bin` | A Windows PC. A new board, or one running something else. |
-| `claude-ctrl-x0.1.3-mac.bin` | A Mac. A new board, or one running something else. |
-| `claude-ctrl-x0.1.3-pc-update.bin`, `-mac-update.bin` | A board already running Claude Ctrl. Keeps the pairing. |
+| `claude-ctrl-x0.1.4-pc.bin` | A Windows PC. A new board, or one running something else. |
+| `claude-ctrl-x0.1.4-mac.bin` | A Mac. A new board, or one running something else. |
+| `claude-ctrl-x0.1.4-pc-update.bin`, `-mac-update.bin` | A board already running Claude Ctrl. Keeps the pairing. |
 
 The files are for the **USB-C / 2-USB** Cheap Yellow Display (ESP32-2432S028R, ST7789 panel).
 
@@ -20,7 +20,7 @@ The files are for the **USB-C / 2-USB** Cheap Yellow Display (ESP32-2432S028R, S
 1. Open [ESP Ctrl](https://woodwerd.github.io/esp-ctrl/) in Chrome or Edge.
 2. Plug the board in with a USB data cable and connect.
 3. Drop the `.bin` file in and click **Write flash**. ESP Ctrl places it at the right address.
-4. When it restarts, the Monitor shows a line such as `Claude Ctrl x0.1.3 (PC build)`.
+4. When it restarts, the Monitor shows a line such as `Claude Ctrl x0.1.4 (PC build)`.
 
 !!! warning "This replaces what is on the board"
     A full file (`-pc.bin` or `-mac.bin`) replaces the board's firmware and clears its Bluetooth

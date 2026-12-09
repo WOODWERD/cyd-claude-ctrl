@@ -1,6 +1,6 @@
 # Claude Ctrl
 
-**Beta x0.1.3.** A talk button for Claude on the ESP32 Cheap Yellow Display. The board pairs with your
+**Beta x0.1.4.** A talk button for Claude on the ESP32 Cheap Yellow Display. The board pairs with your
 computer as a Bluetooth keyboard named "Claude Ctrl" and sends Claude's own keys: tap or hold **Talk**
 to dictate, then **Send**.
 

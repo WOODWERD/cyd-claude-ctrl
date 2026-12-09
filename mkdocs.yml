@@ -36,7 +36,7 @@ extra_css:
   - assets/woodwerd/woodwerd.css
 extra:
   purpose: "Push-to-talk remote for Claude's voice input."
-  version: x0.1.3 beta
+  version: x0.1.4 beta
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/WOODWERD
