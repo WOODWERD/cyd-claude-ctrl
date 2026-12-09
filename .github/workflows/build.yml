@@ -11,9 +11,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install platformio
+      - run: pip install platformio esptool
       - run: pio run -e cyd2usb-mac -e cyd2usb-win
-      - run: PYTHON=$HOME/.platformio/penv/bin/python bash tools/merge.sh release
+      - run: PYTHON=python bash tools/merge.sh release
       - uses: actions/upload-artifact@v4
         with:
           name: firmware
